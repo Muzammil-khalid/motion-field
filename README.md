@@ -12,10 +12,6 @@ python -m http.server 8000 --directory public
 
 Open <http://localhost:8000> and choose **Start hand tracking**. Browsers allow camera access on localhost and HTTPS. Choose **Explore without camera** to use pointer controls instead.
 
-## Deploy to Vercel
-
-Import this folder as a Vercel project. `vercel.json` selects the **Other** framework, skips install and build commands, and serves `public` as the output directory. The site is plain static HTML, CSS, JavaScript, and local assets.
-
 ## Gestures
 
 - Move your hand to rotate the form and shift its color.
