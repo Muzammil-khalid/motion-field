@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="A hand-controlled 3D particle instrument. Shape the field with simple gestures." />
+    <title>Motion Field: a hand-controlled particle instrument</title>
+    <link rel="stylesheet" href="/fonts/fonts.css" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <style>
+      /* Hallmark · shape: app screen · genre: atmospheric · theme: Ribbon · camera-led instrument */
+      /* Hallmark · critique: P4 H4 E4 S5 R4 V3 · weakest: V, no local run history */
+      html,
+      body {
+        overflow-x: clip;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--color-focus);
+        outline-offset: 4px;
+        transition: none;
+      }
+      button:active {
+        transform: translateY(1px) scale(0.985);
+      }
+      button:disabled {
+        border-color: var(--color-rule);
+        background: var(--color-paper-3);
+        color: var(--color-muted);
+        cursor: wait;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/vendor/three.module.js",
+          "@mediapipe/tasks-vision": "/vendor/vision_bundle.mjs"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div class="app-shell" id="app-shell">
+      <canvas id="particle-canvas" aria-label="An animated three-dimensional particle form"></canvas>
+      <div class="scene-grid" aria-hidden="true"></div>
+
+      <header class="topbar" id="top">
+        <a class="wordmark" href="#top" aria-label="Motion Field home">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span>Motion Field</span>
+        </a>
+        <div class="topbar-tools">
+          <span class="device-note">Hand tracking runs in your browser</span>
+          <span class="session-state" id="session-state" aria-live="polite">Camera off</span>
+          <button class="round-control" id="fullscreen-button" type="button" aria-label="Enter full screen" title="Enter full screen">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4H4v4M16 4h4v4M20 16v4h-4M4 16v4h4" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="stage-ui">
+        <section class="welcome-panel" id="welcome-panel" aria-labelledby="welcome-title">
+          <h1 id="welcome-title">A field in your hands.</h1>
+          <p class="welcome-copy">Sculpt a living particle form through movement, shape, and stillness.</p>
+          <div class="welcome-actions">
+            <button class="primary-button" id="start-button" type="button">
+              <span>Start hand tracking</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" /></svg>
+            </button>
+            <button class="text-button" id="explore-button" type="button">Explore without camera</button>
+          </div>
+          <p class="camera-note">Your camera is only used for live hand tracking on this device.</p>
+          <p class="welcome-status" id="welcome-status" aria-live="polite"></p>
+        </section>
+
+        <aside class="gesture-guide" id="gesture-guide" aria-labelledby="gesture-guide-title">
+          <h2 id="gesture-guide-title">Gesture controls</h2>
+          <ul>
+            <li><span>Move your hand</span><span>Rotate and shift color</span></li>
+            <li><span>Pinch</span><span>Next particle form</span></li>
+            <li><span>Close your fist</span><span>Expand the cloud</span></li>
+            <li><span>Raise one finger</span><span>Freeze the motion</span></li>
+          </ul>
+          <p class="pointer-hint">No camera? Move the pointer to rotate.</p>
+        </aside>
+
+      </main>
+
+      <aside class="camera-preview" id="camera-preview" hidden aria-label="Live camera preview">
+        <video id="camera-video" poster="/camera-placeholder.svg" autoplay playsinline muted></video>
+        <div class="preview-caption"><span>Camera is on</span><span id="hand-state">Looking for a hand</span></div>
+      </aside>
+
+      <footer class="control-dock" aria-label="Particle scene controls">
+        <div class="dock-heading">
+          <div>
+            <h2>Particle forms</h2>
+          </div>
+          <div class="scene-meta">
+            <span id="particle-count">24,000 particles</span>
+            <span id="motion-state">Motion is flowing</span>
+          </div>
+        </div>
+        <div class="shape-list" role="group" aria-label="Choose particle form">
+          <button class="shape-button is-selected" type="button" data-shape-index="0" aria-pressed="true">
+            <svg class="shape-preview" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M5.5 15.5c3.2-2.1 7.7-5 13-6" /></svg><span>Sphere</span>
+          </button>
+          <button class="shape-button" type="button" data-shape-index="1" aria-pressed="false">
+            <svg class="shape-preview" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-8-4.6-8-10.1A4.3 4.3 0 0 1 12 7.4a4.3 4.3 0 0 1 8 2.5C20 15.4 12 20 12 20Z" /></svg><span>Heart</span>
+          </button>
+          <button class="shape-button" type="button" data-shape-index="2" aria-pressed="false">
+            <svg class="shape-preview" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="4.4" transform="rotate(-18 12 12)" /><circle cx="12" cy="12" r="4" /></svg><span>Saturn</span>
+          </button>
+          <button class="shape-button" type="button" data-shape-index="3" aria-pressed="false">
+            <svg class="shape-preview" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="6" r="3.4" /><circle cx="17.2" cy="10.4" r="3.4" /><circle cx="15.4" cy="16.6" r="3.4" /><circle cx="8.6" cy="16.6" r="3.4" /><circle cx="6.8" cy="10.4" r="3.4" /><circle cx="12" cy="12" r="2.1" /></svg><span>Flower</span>
+          </button>
+          <button class="shape-button" type="button" data-shape-index="4" aria-pressed="false">
+            <svg class="shape-preview" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8v5M12 16.2v5M21.2 12h-5M7.8 12h-5m14.7-6.5L14 9.5m-4 5L6.5 18m0-12.5L10 9m4 5 3.5 3.5" /><circle cx="12" cy="12" r="1.7" /></svg><span>Burst</span>
+          </button>
+        </div>
+        <div class="dock-controls">
+          <span class="interaction-readout" id="interaction-readout" aria-live="polite">Mouse control is ready</span>
+          <div class="dock-actions">
+            <button class="secondary-button" id="pause-button" type="button" aria-pressed="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
+              <span>Freeze motion</span>
+            </button>
+            <button class="secondary-button camera-button" id="camera-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2" /><path d="m16 10 5-3v10l-5-3" /></svg>
+              <span>Start camera</span>
+            </button>
+          </div>
+        </div>
+      </footer>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
